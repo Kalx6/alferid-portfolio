@@ -5,7 +5,7 @@ import Button from '../components/ui/Button'
 import ProjectPager from '../components/ui/ProjectPager'
 import NotFound from './NotFound'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { projects } from '../data/projects'
+import { useProjects } from '../hooks/useProjects'
 
 function Artwork({ image, eager = false }) {
   return (
@@ -25,13 +25,47 @@ function Artwork({ image, eager = false }) {
 
 export default function ProjectDetail() {
   const { slug } = useParams()
+  const { status, projects, retry } = useProjects()
   const index = projects.findIndex((p) => p.slug === slug)
   const project = projects[index]
 
-  usePageTitle(
-    project ? `${project.title} \u2014 Alferid Meded` : 'Project not found \u2014 Alferid Meded',
-    project?.shortDescription,
-  )
+  const title = project
+    ? `${project.title} \u2014 Alferid Meded`
+    : status === 'ready'
+      ? 'Project not found \u2014 Alferid Meded'
+      : 'Alferid Meded'
+  usePageTitle(title, project?.shortDescription)
+
+  if (status === 'loading') {
+    return (
+      <main className="grid min-h-[60vh] place-items-center">
+        <p role="status" className="text-muted">
+          Loading project&hellip;
+        </p>
+      </main>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <main className="py-24">
+        <Container>
+          <div role="alert" className="border border-line bg-surface/40 p-8">
+            <p className="max-w-md leading-relaxed text-muted">
+              This project couldn&rsquo;t be loaded right now. The server may be waking up, so give it
+              a minute and try again.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-4">
+              <Button onClick={retry}>Try again</Button>
+              <Button to="/#work" variant="link">
+                Back to work
+              </Button>
+            </div>
+          </div>
+        </Container>
+      </main>
+    )
+  }
 
   if (!project) return <NotFound />
 
