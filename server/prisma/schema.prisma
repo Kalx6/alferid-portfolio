@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectGroup {
+  brand
+  social
+}
+
+model Project {
+  id               Int          @id @default(autoincrement())
+  slug             String       @unique
+  title            String
+  category         String
+  filter           ProjectGroup
+  shortDescription String
+  description      String
+  deliverables     String[]
+  cover            Json
+  gallery          Json         @default("[]")
+  year             String?
+  client           String?
+  role             String?
+  published        Boolean      @default(true)
+  sortOrder        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
