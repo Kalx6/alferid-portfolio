@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import Button from '../../components/ui/Button'
+import PasswordInput from '../../components/admin/PasswordInput'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../lib/api'
 
@@ -68,14 +69,15 @@ export default function Login() {
             >
               Password
             </label>
-            <input
-              id="admin-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              className={`${inputClasses} mt-2`}
-            />
+            <div className="mt-2">
+              <PasswordInput
+                id="admin-password"
+                name="password"
+                autoComplete="current-password"
+                required
+                className={inputClasses}
+              />
+            </div>
           </div>
 
           {error && (
