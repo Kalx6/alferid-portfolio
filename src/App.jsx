@@ -1,10 +1,14 @@
 ﻿import { useEffect } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, Outlet, useLocation } from 'react-router-dom'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
+import ProtectedRoute from './components/admin/ProtectedRoute'
 import Home from './pages/Home'
 import ProjectDetail from './pages/ProjectDetail'
 import NotFound from './pages/NotFound'
+import AdminLayout from './pages/admin/AdminLayout'
+import Login from './pages/admin/Login'
+import Dashboard from './pages/admin/Dashboard'
 
 function ScrollToHash() {
   const { pathname, hash } = useLocation()
@@ -17,17 +21,32 @@ function ScrollToHash() {
   return null
 }
 
-export default function App() {
+function PublicLayout() {
   return (
     <>
       <ScrollToHash />
       <Navbar />
-      <Routes>
+      <Outlet />
+      <Footer />
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/work/:slug" element={<ProjectDetail />} />
         <Route path="*" element={<NotFound />} />
-      </Routes>
-      <Footer />
-    </>
+      </Route>
+
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route path="login" element={<Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route index element={<Dashboard />} />
+        </Route>
+      </Route>
+    </Routes>
   )
 }

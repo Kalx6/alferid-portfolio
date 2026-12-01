@@ -1,0 +1,68 @@
+﻿import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
+import bcrypt from 'bcryptjs'
+import { z } from 'zod'
+import { prisma } from '../db.js'
+import { requireAuth, startSession, endSession } from '../auth.js'
+
+const router = Router()
+
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
+
+// Other websites cannot add custom headers to a request without a CORS preflight, so this
+// blocks cross-site form posts against any write endpoint.
+router.use((req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next()
+  if (req.get('X-Requested-With') !== 'fetch') return res.status(403).json({ error: 'Forbidden' })
+  next()
+})
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please try again in a few minutes.' },
+})
+
+// Compared against when the email is unknown, so the response time does not reveal
+// whether an account exists.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12)
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1).max(254),
+  password: z.string().min(1).max(200),
+})
+
+router.post('/login', loginLimiter, async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body ?? {})
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Please enter your email and password.' })
+  }
+
+  const { email, password } = parsed.data
+  const admin = await prisma.adminUser.findUnique({ where: { email } })
+  const valid = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH)
+
+  if (!admin || !valid) {
+    return res.status(401).json({ error: 'Incorrect email or password.' })
+  }
+
+  startSession(res, admin)
+  res.json({ admin: { email: admin.email } })
+})
+
+router.post('/logout', (_req, res) => {
+  endSession(res)
+  res.json({ ok: true })
+})
+
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ admin: { email: req.admin.email } })
+})
+
+export default router
