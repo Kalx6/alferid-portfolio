@@ -31,7 +31,14 @@ function Field({ id, label, required, error, className = '', children }) {
 
 export default function Contact() {
   const [errors, setErrors] = useState({})
-  const [notice, setNotice] = useState(false)
+  const [status, setStatus] = useState('idle') // idle | sending | sent | error
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const disciplines = contact.disciplines ?? []
+  const details = [
+    ['Location', contact.studio],
+    ['Timezone', contact.timezone],
+  ].filter(([, value]) => value)
 
   const control = (name) => ({
     id: `contact-${name}`,
@@ -41,9 +48,10 @@ export default function Contact() {
     className: `${controlClasses} ${errors[name] ? 'border-red-400/70' : 'border-line'}`,
   })
 
+  const focusField = (name) => document.getElementById(`contact-${name}`)?.focus()
+
   function handleChange(event) {
     const { name } = event.target
-    setNotice(false)
     if (errors[name]) {
       setErrors((prev) => {
         const next = { ...prev }
@@ -51,11 +59,15 @@ export default function Contact() {
         return next
       })
     }
+    setStatus((current) => (current === 'sending' ? current : 'idle'))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    const data = Object.fromEntries(new FormData(event.currentTarget))
+    if (status === 'sending') return
+
+    const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
     const next = {}
 
     if (!data.name.trim()) next.name = 'Please enter your name.'
@@ -66,13 +78,42 @@ export default function Contact() {
     setErrors(next)
     const firstInvalid = Object.keys(next)[0]
     if (firstInvalid) {
-      setNotice(false)
-      document.getElementById(`contact-${firstInvalid}`)?.focus()
+      setStatus('idle')
+      focusField(firstInvalid)
       return
     }
 
-    // Prototype: no sending service is connected yet, so nothing is submitted anywhere.
-    setNotice(true)
+    setStatus('sending')
+    setErrorMessage('')
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const payload = await res.json().catch(() => ({}))
+
+      if (res.ok) {
+        form.reset()
+        setErrors({})
+        setStatus('sent')
+        return
+      }
+
+      if (res.status === 400 && payload.fields) {
+        setErrors(payload.fields)
+        setStatus('idle')
+        focusField(Object.keys(payload.fields)[0])
+        return
+      }
+
+      setErrorMessage(res.status === 429 ? payload.error ?? '' : '')
+      setStatus('error')
+    } catch {
+      setErrorMessage('')
+      setStatus('error')
+    }
   }
 
   return (
@@ -88,44 +129,61 @@ export default function Contact() {
           </h2>
           <p className="mt-8 max-w-md leading-relaxed text-muted">{contact.intro}</p>
 
-          <div className="mt-10 border-t border-line pt-6">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-muted">Electronic Mail</p>
-            <a
-              href={`mailto:${contact.email}`}
-              className="mt-1 inline-block font-serif text-2xl underline decoration-foreground/40 underline-offset-4 transition-colors hover:decoration-foreground"
-            >
-              {contact.email}
-            </a>
+          {(contact.email || details.length > 0) && (
+            <div className="mt-10 border-t border-line pt-6">
+              {contact.email && (
+                <>
+                  <p className="text-[10px] uppercase tracking-[0.14em] text-muted">Email</p>
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="mt-1 inline-block font-serif text-2xl underline decoration-foreground/40 underline-offset-4 transition-colors hover:decoration-foreground"
+                  >
+                    {contact.email}
+                  </a>
+                </>
+              )}
 
-            <dl className="mt-8 grid grid-cols-2 gap-6">
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-muted">Primary Studio</dt>
-                <dd className="mt-1 text-sm">{contact.studio}</dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-muted">Timezone</dt>
-                <dd className="mt-1 text-sm">{contact.timezone}</dd>
-              </div>
-            </dl>
-          </div>
+              {details.length > 0 && (
+                <dl className="mt-8 grid grid-cols-2 gap-6">
+                  {details.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-[10px] uppercase tracking-[0.14em] text-muted">{label}</dt>
+                      <dd className="mt-1 text-sm">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          )}
 
-          <div className="mt-10 border border-line bg-surface/60 p-5">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-label">
-              {contact.response.title}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{contact.response.text}</p>
-          </div>
+          {contact.response && (
+            <div className="mt-10 border border-line bg-surface/60 p-5">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-label">
+                {contact.response.title}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{contact.response.text}</p>
+            </div>
+          )}
         </div>
 
         <form
           noValidate
           onSubmit={handleSubmit}
           onChange={handleChange}
-          aria-label="Project inquiry"
-          className="border border-line bg-surface/60 p-6 sm:p-8 lg:col-span-7 lg:p-10"
+          aria-label="Contact form"
+          aria-busy={status === 'sending'}
+          className="relative border border-line bg-surface/60 p-6 sm:p-8 lg:col-span-7 lg:p-10"
         >
+          {/* Spam trap: hidden from people and screen readers. Bots tend to fill it in. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+            <label>
+              Website
+              <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
+
           <div className="grid gap-6 sm:grid-cols-2">
-            <Field id="contact-name" label="Your Name / Title" required error={errors.name}>
+            <Field id="contact-name" label="Your name" required error={errors.name}>
               <input
                 type="text"
                 autoComplete="name"
@@ -134,24 +192,24 @@ export default function Contact() {
                 {...control('name')}
               />
             </Field>
-            <Field id="contact-email" label="Email Address" required error={errors.email}>
+            <Field id="contact-email" label="Email address" required error={errors.email}>
               <input
                 type="email"
                 autoComplete="email"
-                placeholder="name@organization.com"
+                placeholder="name@company.com"
                 aria-required="true"
                 {...control('email')}
               />
             </Field>
 
-            <Field id="contact-discipline" label="Discipline Focus" required>
+            <Field id="contact-discipline" label="What do you need?">
               <div className="relative">
                 <select
-                  defaultValue={contact.disciplines[0]}
+                  defaultValue={disciplines[0]}
                   {...control('discipline')}
                   className={`${control('discipline').className} appearance-none pr-10`}
                 >
-                  {contact.disciplines.map((option) => (
+                  {disciplines.map((option) => (
                     <option key={option} value={option} className="bg-surface">
                       {option}
                     </option>
@@ -164,20 +222,20 @@ export default function Contact() {
                 />
               </div>
             </Field>
-            <Field id="contact-delivery" label="Target Delivery">
-              <input type="text" placeholder="e.g. Q3 2027 (August)" {...control('delivery')} />
+            <Field id="contact-delivery" label="When do you need it?">
+              <input type="text" placeholder="e.g. End of March" {...control('delivery')} />
             </Field>
 
             <Field
               id="contact-scope"
-              label="Project Scope & Ambitions"
+              label="About your project"
               required
               error={errors.scope}
               className="sm:col-span-2"
             >
               <textarea
                 rows={5}
-                placeholder="Tell me about your brand, context, scope requirements, and what you aim to achieve together..."
+                placeholder="Tell me about your project: what you need, who it's for, and any ideas you have."
                 aria-required="true"
                 {...control('scope')}
                 className={`${control('scope').className} resize-y`}
@@ -189,21 +247,39 @@ export default function Contact() {
             <p className="max-w-[16rem] text-[10px] uppercase leading-relaxed tracking-[0.1em] text-muted">
               {contact.confidentiality}
             </p>
-            <Button type="submit" variant="solid" className="px-8 py-4">
-              Transmit Inquiry
+            <Button
+              type="submit"
+              variant="solid"
+              disabled={status === 'sending'}
+              className="px-8 py-4 disabled:cursor-wait disabled:opacity-60"
+            >
+              {status === 'sending' ? <>Sending&hellip;</> : 'Send message'}
             </Button>
           </div>
 
-          {notice && (
+          {status === 'sent' && (
             <p
               role="status"
               className="mt-8 border border-accent/60 bg-accent/10 p-4 text-sm leading-relaxed text-foreground"
             >
-              This form isn&rsquo;t connected to a sending service yet, so nothing was sent. For now,
-              please email{' '}
-              <a href={`mailto:${contact.email}`} className="underline underline-offset-4">
-                {contact.email}
-              </a>
+              Thank you. Your message was received.
+            </p>
+          )}
+
+          {status === 'error' && (
+            <p
+              role="alert"
+              className="mt-8 border border-red-400/60 bg-red-400/10 p-4 text-sm leading-relaxed text-foreground"
+            >
+              {errorMessage || 'Something went wrong and your message wasn\u2019t sent. Please try again'}
+              {contact.email && (
+                <>
+                  {errorMessage ? ' or email ' : ', or email '}
+                  <a href={`mailto:${contact.email}`} className="underline underline-offset-4">
+                    {contact.email}
+                  </a>
+                </>
+              )}
               .
             </p>
           )}
