@@ -6,12 +6,16 @@ import ProjectPager from '../components/ui/ProjectPager'
 import NotFound from './NotFound'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useProjects } from '../hooks/useProjects'
+import { imageProps } from '../lib/images'
 
-function Artwork({ image, eager = false }) {
+const COVER_SIZES = '(min-width: 1440px) 1328px, 100vw'
+const GALLERY_SIZES = '(min-width: 1440px) 652px, (min-width: 768px) 50vw, 100vw'
+
+function Artwork({ image, sizes, eager = false }) {
   return (
     <figure className={image.tone === 'light' ? 'bg-white' : 'bg-surface-raised'}>
       <img
-        src={image.src}
+        {...imageProps(image.src, sizes)}
         alt={image.alt}
         loading={eager ? 'eager' : 'lazy'}
         fetchPriority={eager ? 'high' : undefined}
@@ -100,7 +104,7 @@ export default function ProjectDetail() {
         </header>
 
         <div className="mt-12">
-          <Artwork image={cover} eager />
+          <Artwork image={cover} sizes={COVER_SIZES} eager />
         </div>
 
         <div className="mt-16 grid gap-12 lg:grid-cols-12 lg:gap-10">
@@ -151,9 +155,9 @@ export default function ProjectDetail() {
 
         {gallery.length > 0 && (
           <section aria-label="More images" className="mt-20 grid gap-6 md:grid-cols-2">
-            {gallery.map((image) => (
+            {gallery.map((image, index) => (
               <div key={image.src} className={gallery.length % 2 === 1 ? 'first:md:col-span-2' : ''}>
-                <Artwork image={image} />
+                <Artwork image={image} sizes={gallery.length % 2 === 1 && index === 0 ? COVER_SIZES : GALLERY_SIZES} />
               </div>
             ))}
           </section>
@@ -178,3 +182,4 @@ export default function ProjectDetail() {
     </main>
   )
 }
+

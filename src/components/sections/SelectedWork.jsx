@@ -8,6 +8,8 @@ import { filters } from '../../data/projects'
 // After the featured card, rows alternate 7/5 then 5/7.
 const rowSpans = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7']
 
+const FILTERED_SIZES = '(min-width: 1440px) 650px, (min-width: 768px) 50vw, 100vw'
+
 export default function SelectedWork() {
   const { status, projects, retry } = useProjects()
   const [active, setActive] = useState('all')
@@ -89,6 +91,7 @@ export default function SelectedWork() {
                   key={project.slug}
                   project={project}
                   variant={isFeatured ? 'featured' : 'standard'}
+                  sizes={showAll ? undefined : FILTERED_SIZES}
                   className={showAll ? (isFeatured ? 'lg:col-span-12' : rowSpans[(index - 1) % 4]) : ''}
                 />
               )
@@ -99,3 +102,4 @@ export default function SelectedWork() {
     </section>
   )
 }
+
