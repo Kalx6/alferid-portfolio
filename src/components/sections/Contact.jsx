@@ -187,7 +187,7 @@ export default function Contact() {
               <input
                 type="text"
                 autoComplete="name"
-                placeholder="e.g. Elena Rostova"
+                placeholder="e.g. Kalid Abdulkerim"
                 aria-required="true"
                 {...control('name')}
               />

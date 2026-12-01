@@ -6,6 +6,7 @@ import { prisma } from '../db.js'
 import { requireAuth, startSession, endSession } from '../auth.js'
 import { signUpload } from '../images.js'
 import adminProjects from './adminProjects.js'
+import adminMessages from './adminMessages.js'
 
 const router = Router()
 
@@ -74,5 +75,7 @@ router.post('/uploads/sign', requireAuth, (_req, res) => {
 })
 
 router.use('/projects', requireAuth, adminProjects)
+router.use('/messages', requireAuth, adminMessages)
 
 export default router
+

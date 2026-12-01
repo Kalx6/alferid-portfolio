@@ -19,9 +19,12 @@ export default function AdminShell({ children }) {
             <Link to="/admin" className="font-serif text-xl">
               Admin
             </Link>
-            <nav aria-label="Admin">
+            <nav aria-label="Admin" className="flex items-center gap-5">
               <NavLink to="/admin/projects" className={navClasses}>
                 Projects
+              </NavLink>
+              <NavLink to="/admin/messages" className={navClasses}>
+                Messages
               </NavLink>
             </nav>
           </div>
