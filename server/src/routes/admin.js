@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { prisma } from '../db.js'
 import { requireAuth, startSession, endSession } from '../auth.js'
+import { signUpload } from '../images.js'
+import adminProjects from './adminProjects.js'
 
 const router = Router()
 
@@ -64,5 +66,13 @@ router.post('/logout', (_req, res) => {
 router.get('/me', requireAuth, (req, res) => {
   res.json({ admin: { email: req.admin.email } })
 })
+
+router.post('/uploads/sign', requireAuth, (_req, res) => {
+  const signed = signUpload()
+  if (!signed) return res.status(503).json({ error: 'Image uploads are not set up yet.' })
+  res.json(signed)
+})
+
+router.use('/projects', requireAuth, adminProjects)
 
 export default router
