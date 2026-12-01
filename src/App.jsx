@@ -9,6 +9,8 @@ import NotFound from './pages/NotFound'
 import AdminLayout from './pages/admin/AdminLayout'
 import Login from './pages/admin/Login'
 import Dashboard from './pages/admin/Dashboard'
+import ProjectsList from './pages/admin/ProjectsList'
+import ProjectForm from './pages/admin/ProjectForm'
 
 function ScrollToHash() {
   const { pathname, hash } = useLocation()
@@ -45,6 +47,9 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route element={<ProtectedRoute />}>
           <Route index element={<Dashboard />} />
+          <Route path="projects" element={<ProjectsList />} />
+          <Route path="projects/new" element={<ProjectForm />} />
+          <Route path="projects/:id" element={<ProjectForm />} />
         </Route>
       </Route>
     </Routes>
