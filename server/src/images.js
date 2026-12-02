@@ -33,7 +33,7 @@ export function signUpload() {
 
 // Images are either files bundled with the site or uploads in this account's Cloudinary.
 export function isAllowedImageSrc(src) {
-  if (/^\/projects\/[\w.-]+$/.test(src)) return true
+  if (/^\/(?:projects|images)\/[\w.-]+$/.test(src)) return true
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME
   return Boolean(cloudName) && src.startsWith(`https://res.cloudinary.com/${cloudName}/image/upload/`)
 }
@@ -57,3 +57,4 @@ export async function deleteImages(publicIds) {
   })
   await Promise.allSettled(ids.map((id) => cloudinary.uploader.destroy(id, { invalidate: true })))
 }
+

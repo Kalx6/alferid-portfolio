@@ -3,6 +3,59 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import Container from '../ui/Container'
 import Button from '../ui/Button'
 import { site } from '../../data/site'
+import { useProjects } from '../../hooks/useProjects'
+import { imageProps } from '../../lib/images'
+
+// Shows the project at the top of the admin list. Hidden if there is nothing live to show.
+function FeaturedCard() {
+  const { status, projects } = useProjects()
+  const project = projects[0]
+
+  if (status === 'loading') {
+    return (
+      <aside aria-hidden="true" className="lg:col-span-5">
+        <div className="aspect-[4/5] w-full border border-line bg-surface" />
+      </aside>
+    )
+  }
+
+  if (!project) return null
+
+  const { cover } = project
+
+  return (
+    <aside className="lg:col-span-5">
+      <Link
+        to={`/work/${project.slug}`}
+        className="group block border border-line bg-surface p-2 transition-colors duration-200 hover:border-highlight/40"
+      >
+        <div className={cover.tone === 'light' ? 'bg-white' : 'bg-surface-raised'}>
+          <img
+            {...imageProps(cover.src, '(min-width: 1440px) 560px, (min-width: 1024px) 40vw, 100vw')}
+            alt={cover.alt}
+            fetchPriority="high"
+            decoding="async"
+            style={{ aspectRatio: cover.ratio }}
+            className="max-h-[40rem] w-full object-contain"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-4 px-3 py-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-foreground">
+              Featured project // {project.title}
+            </p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-muted">
+              {project.category}
+            </p>
+          </div>
+          <span className="grid size-8 shrink-0 place-items-center border border-line text-muted transition-colors group-hover:text-foreground">
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </span>
+        </div>
+      </Link>
+    </aside>
+  )
+}
 
 export default function Hero() {
   const { hero } = site
@@ -55,36 +108,8 @@ export default function Hero() {
           </div>
         </div>
 
-        <aside className="lg:col-span-5">
-          <Link
-            to="/work/omer-digital-studio"
-            className="group block border border-line bg-surface p-2 transition-colors duration-200 hover:border-highlight/40"
-          >
-            <img
-              src="/images/omer-digital-studio.jpg"
-              alt="OMER Digital Studio logo mounted on a wood-panelled office wall"
-              width="1280"
-              height="960"
-              fetchPriority="high"
-              className="aspect-[4/5] w-full object-cover object-center"
-            />
-            <div className="flex items-center justify-between gap-4 px-3 py-4">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-foreground">
-                  {hero.featured.label}
-                </p>
-                <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-muted">
-                  {hero.featured.subtitle}
-                </p>
-              </div>
-              <span className="grid size-8 shrink-0 place-items-center border border-line text-muted transition-colors group-hover:text-foreground">
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </span>
-            </div>
-          </Link>
-        </aside>
+        <FeaturedCard />
       </Container>
     </section>
   )
 }
-
