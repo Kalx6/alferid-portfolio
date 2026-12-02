@@ -3,9 +3,19 @@ import Container from '../ui/Container'
 import Button from '../ui/Button'
 import { useAuth } from '../../context/AuthContext'
 
-const navClasses = ({ isActive }) =>
-  `text-[11px] uppercase tracking-[0.18em] transition-colors ${
+const items = [
+  { to: '/admin/projects', label: 'Projects' },
+  { to: '/admin/messages', label: 'Messages' },
+]
+
+const desktopLink = ({ isActive }) =>
+  `whitespace-nowrap text-[11px] uppercase tracking-[0.18em] transition-colors ${
     isActive ? 'text-foreground' : 'text-muted hover:text-foreground'
+  }`
+
+const mobileLink = ({ isActive }) =>
+  `flex-1 whitespace-nowrap border-b-2 py-3.5 text-center text-[11px] uppercase tracking-[0.18em] transition-colors ${
+    isActive ? 'border-highlight text-foreground' : 'border-transparent text-muted'
   }`
 
 export default function AdminShell({ children }) {
@@ -14,29 +24,39 @@ export default function AdminShell({ children }) {
   return (
     <div className="min-h-screen">
       <header className="border-b border-line">
-        <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
-          <div className="flex items-center gap-6">
+        <Container className="flex flex-wrap items-center justify-between gap-x-6 py-3">
+          <div className="flex items-center gap-8">
             <Link to="/admin" className="font-serif text-xl">
               Admin
             </Link>
-            <nav aria-label="Admin" className="flex items-center gap-5">
-              <NavLink to="/admin/projects" className={navClasses}>
-                Projects
-              </NavLink>
-              <NavLink to="/admin/messages" className={navClasses}>
-                Messages
-              </NavLink>
+            <nav aria-label="Admin" className="hidden items-center gap-6 sm:flex">
+              {items.map(({ to, label }) => (
+                <NavLink key={to} to={to} className={desktopLink}>
+                  {label}
+                </NavLink>
+              ))}
             </nav>
           </div>
-          <div className="flex items-center gap-5">
+
+          <div className="flex items-center gap-4 sm:gap-5">
             <Link
               to="/"
-              className="text-[11px] uppercase tracking-[0.18em] text-muted transition-colors hover:text-foreground"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.18em] text-muted transition-colors hover:text-foreground"
             >
               View site
             </Link>
-            <Button onClick={logout}>Sign out</Button>
+            <Button onClick={logout} className="px-4 py-2">
+              Sign out
+            </Button>
           </div>
+
+          <nav aria-label="Admin pages" className="order-last mt-3 flex w-full border-t border-line sm:hidden">
+            {items.map(({ to, label }) => (
+              <NavLink key={to} to={to} className={mobileLink}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
         </Container>
       </header>
 

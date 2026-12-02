@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 import Container from '../ui/Container'
 import Button from '../ui/Button'
 
@@ -6,7 +6,7 @@ export default function MobileMenu({ open, links, activeId, onClose }) {
   if (!open) return null
 
   return (
-    <div id="mobile-menu" className="border-t border-line bg-background lg:hidden">
+    <div id="mobile-menu" className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-line bg-background lg:hidden">
       <Container className="flex flex-col py-6">
         {links.map(({ label, id }) => (
           <Link
@@ -21,7 +21,7 @@ export default function MobileMenu({ open, links, activeId, onClose }) {
             {label}
           </Link>
         ))}
-        <Button to="/#contact" onClick={onClose} className="mt-6 self-start">
+        <Button to="/#contact" onClick={onClose} className="mt-6 w-full py-4 sm:w-auto sm:self-start">
           Start a Project
         </Button>
       </Container>

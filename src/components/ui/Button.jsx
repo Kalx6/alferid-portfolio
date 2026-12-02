@@ -1,7 +1,7 @@
 ﻿import { Link } from 'react-router-dom'
 
 const base =
-  'inline-flex items-center justify-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors duration-200'
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs uppercase tracking-[0.18em] transition-colors duration-200'
 
 const variants = {
   outline:
@@ -26,3 +26,4 @@ export default function Button({ to, variant = 'outline', className = '', childr
     </button>
   )
 }
+
