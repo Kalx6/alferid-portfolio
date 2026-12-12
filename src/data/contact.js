@@ -4,7 +4,7 @@ export const contact = {
   title: 'Start a Conversation',
   intro:
     'Open for work, creative collaborations, and meaningful projects. Whether you have a clear vision or just an idea, I’d love to hear about it. Share your thoughts, goals, and timeline, and let’s create something meaningful together.',
-  email: 'hello@alferidmeded.com',
+  email: 'alfameded04@gmail.com',
   studio: 'Ethiopia',
   timezone: 'EAT (UTC +3)',
   response: {
