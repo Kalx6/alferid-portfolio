@@ -41,3 +41,16 @@
     }
   }
 }
+
+@layer base {
+  /* Never let the page scroll sideways or shrink to fit on phones. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* Grid items may shrink below their content width instead of stretching the page. */
+  .grid > * {
+    min-width: 0;
+  }
+}

@@ -104,7 +104,7 @@ export default function ProjectsList() {
         <div>
           <h1 className="font-serif text-4xl tracking-[-0.02em] lg:text-5xl">Projects</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-            The order here is the order on your website. Drafts are only visible to you.
+            The order here is the order on your website, and the first project is the featured one on the home page. New projects are added at the top. Drafts are only visible to you.
           </p>
         </div>
         <Button to="/admin/projects/new" variant="solid">
@@ -246,3 +246,4 @@ export default function ProjectsList() {
     </AdminShell>
   )
 }
+

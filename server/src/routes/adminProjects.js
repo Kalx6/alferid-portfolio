@@ -60,9 +60,9 @@ router.post('/', async (req, res) => {
     slug = await uniqueSlug(slugify(data.title))
   }
 
-  const { _max } = await prisma.project.aggregate({ _max: { sortOrder: true } })
+  const { _min } = await prisma.project.aggregate({ _min: { sortOrder: true } })
   const project = await prisma.project.create({
-    data: { ...data, slug, sortOrder: (_max.sortOrder ?? -1) + 1 },
+    data: { ...data, slug, sortOrder: (_min.sortOrder ?? 1) - 1 },
   })
   res.status(201).json({ project })
 })
@@ -108,3 +108,4 @@ router.delete('/:id', async (req, res) => {
 })
 
 export default router
+

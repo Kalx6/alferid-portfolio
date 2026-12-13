@@ -52,9 +52,9 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-5">
-          <Button to="/#contact" className="hidden shrink-0 lg:inline-flex">
-            Start a Project
-          </Button>
+          <div className="hidden lg:block">
+            <Button to="/#contact" className="shrink-0">Start a Project</Button>
+          </div>
           {/* Placeholder avatar: swap for the real photo later */}
           <Link
             to="/#about"
@@ -85,3 +85,4 @@ export default function Navbar() {
     </header>
   )
 }
+
