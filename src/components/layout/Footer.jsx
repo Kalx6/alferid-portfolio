@@ -73,7 +73,8 @@ export default function Footer() {
         <div className="mt-20 border-t border-line pt-10 lg:mt-28">
           <p
             aria-hidden="true"
-            className="select-none overflow-hidden whitespace-nowrap font-serif text-[clamp(2.75rem,10.5vw,9rem)] uppercase leading-none tracking-[-0.01em] text-foreground/[0.07]"
+            style={{ fontSize: 'clamp(1.25rem, (100vw - 3rem) / 10, 9rem)' }}
+            className="select-none overflow-hidden whitespace-nowrap font-serif uppercase leading-none tracking-[-0.01em] text-foreground/[0.07]"
           >
             {site.name}
           </p>
@@ -95,3 +96,4 @@ export default function Footer() {
     </footer>
   )
 }
+
