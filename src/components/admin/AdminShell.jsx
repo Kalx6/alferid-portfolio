@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 const items = [
   { to: '/admin/projects', label: 'Projects' },
   { to: '/admin/messages', label: 'Messages' },
+  { to: '/admin/account', label: 'Account' },
 ]
 
 const desktopLink = ({ isActive }) =>

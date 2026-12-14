@@ -12,6 +12,7 @@ import Dashboard from './pages/admin/Dashboard'
 import ProjectsList from './pages/admin/ProjectsList'
 import ProjectForm from './pages/admin/ProjectForm'
 import Messages from './pages/admin/Messages'
+import Account from './pages/admin/Account'
 
 function ScrollToHash() {
   const { pathname, hash } = useLocation()
@@ -52,9 +53,11 @@ export default function App() {
           <Route path="projects/new" element={<ProjectForm />} />
           <Route path="projects/:id" element={<ProjectForm />} />
           <Route path="messages" element={<Messages />} />
+          <Route path="account" element={<Account />} />
         </Route>
       </Route>
     </Routes>
   )
 }
+
 
