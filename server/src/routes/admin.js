@@ -1,5 +1,5 @@
 ﻿import { Router } from 'express'
-import rateLimit from 'express-rate-limit'
+import { rateLimit, ipKeyGenerator } from '../rateLimit.js'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { prisma } from '../db.js'
@@ -35,8 +35,18 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  // Counted per email address, so it works without knowing the visitor's IP behind hosting proxies.
-  keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254) || 'no-email',
+  // Counted per visitor AND email, so a stranger failing logins cannot lock the owner out.
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`,
+  message: TOO_MANY,
+})
+
+// A wider net per visitor: slows down someone trying many different emails or passwords.
+const loginIpLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 30,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: TOO_MANY,
 })
 
@@ -82,7 +92,7 @@ async function claimStep(adminId, step) {
   return count === 1
 }
 
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginIpLimiter, loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body ?? {})
   if (!parsed.success) {
     return res.status(400).json({ error: 'Please enter your email and password.' })
@@ -247,3 +257,6 @@ router.use('/projects', requireAuth, adminProjects)
 router.use('/messages', requireAuth, adminMessages)
 
 export default router
+
+
+

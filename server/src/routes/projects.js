@@ -26,7 +26,9 @@ router.get('/', async (_req, res) => {
     role: row.role ?? undefined,
   }))
 
+  res.set('Cache-Control', 'no-cache')
   res.json({ projects })
 })
 
 export default router
+
