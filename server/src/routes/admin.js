@@ -6,6 +6,7 @@ import { prisma } from '../db.js'
 import { requireAuth, startSession, endSession } from '../auth.js'
 import { signUpload } from '../images.js'
 import { fieldErrors } from '../http.js'
+import { checkCode, decryptSecret, encryptSecret, newEnrollment, readChallenge, signChallenge } from '../totp.js'
 import adminProjects from './adminProjects.js'
 import adminMessages from './adminMessages.js'
 
@@ -24,14 +25,44 @@ router.use((req, res, next) => {
   next()
 })
 
+const FIFTEEN_MINUTES = 15 * 60 * 1000
+const TOO_MANY = { error: 'Too many attempts. Please try again in a few minutes.' }
+const WRONG_CODE = 'That code is not right. Check your app and try again.'
+
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: FIFTEEN_MINUTES,
   limit: 10,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many attempts. Please try again in a few minutes.' },
+  // Counted per email address, so it works without knowing the visitor's IP behind hosting proxies.
+  keyGenerator: (req) => String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254) || 'no-email',
+  message: TOO_MANY,
 })
+
+const codeLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const challenge = readChallenge(req.body?.challenge)
+    return challenge ? `2fa-${challenge.sub}` : 'invalid-challenge'
+  },
+  message: TOO_MANY,
+})
+
+const perAdminLimiter = (limit) =>
+  rateLimit({
+    windowMs: FIFTEEN_MINUTES,
+    limit,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => `admin-${req.admin.id}`,
+    message: TOO_MANY,
+  })
 
 // Compared against when the email is unknown, so the response time does not reveal
 // whether an account exists.
@@ -41,6 +72,15 @@ const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(1).max(254),
   password: z.string().min(1).max(200),
 })
+
+// Each code works once: this only succeeds if the time step is newer than the last one used.
+async function claimStep(adminId, step) {
+  const { count } = await prisma.adminUser.updateMany({
+    where: { id: adminId, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
+    data: { totpLastStep: step },
+  })
+  return count === 1
+}
 
 router.post('/login', loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body ?? {})
@@ -56,8 +96,34 @@ router.post('/login', loginLimiter, async (req, res) => {
     return res.status(401).json({ error: 'Incorrect email or password.' })
   }
 
+  // Password is right. With two-factor on, no session yet: the code comes first.
+  if (admin.totpEnabled) {
+    return res.json({ twoFactorRequired: true, challenge: signChallenge(admin) })
+  }
+
   startSession(res, admin)
-  res.json({ admin: { email: admin.email } })
+  res.json({ admin: { email: admin.email, twoFactorEnabled: false } })
+})
+
+router.post('/login/2fa', codeLimiter, async (req, res) => {
+  const challenge = readChallenge(req.body?.challenge)
+  const expired = () =>
+    res.status(401).json({ error: 'Your sign-in expired. Please start again.', restart: true })
+
+  if (!challenge) return expired()
+
+  const admin = await prisma.adminUser.findUnique({ where: { id: Number(challenge.sub) } })
+  if (!admin || admin.tokenVersion !== challenge.tv || !admin.totpEnabled || !admin.totpSecret) {
+    return expired()
+  }
+
+  const step = checkCode(decryptSecret(admin.totpSecret), req.body?.code)
+  if (step === null || !(await claimStep(admin.id, step))) {
+    return res.status(401).json({ error: WRONG_CODE })
+  }
+
+  startSession(res, admin)
+  res.json({ admin: { email: admin.email, twoFactorEnabled: true } })
 })
 
 router.post('/logout', (_req, res) => {
@@ -66,17 +132,7 @@ router.post('/logout', (_req, res) => {
 })
 
 router.get('/me', requireAuth, (req, res) => {
-  res.json({ admin: { email: req.admin.email } })
-})
-
-const passwordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => `admin-${req.admin.id}`,
-  message: { error: 'Too many attempts. Please try again in a few minutes.' },
+  res.json({ admin: { email: req.admin.email, twoFactorEnabled: req.admin.twoFactorEnabled } })
 })
 
 const passwordSchema = z.object({
@@ -87,8 +143,8 @@ const passwordSchema = z.object({
     .max(200, 'Please keep it under 200 characters.'),
 })
 
-// A wrong current password is a 400, never a 401, so the admin app does not treat it as a signed-out session.
-router.post('/password', requireAuth, passwordLimiter, async (req, res) => {
+// Wrong passwords and codes here answer 400, never 401, so the admin app does not mistake them for an ended session.
+router.post('/password', requireAuth, perAdminLimiter(10), async (req, res) => {
   const parsed = passwordSchema.safeParse(req.body ?? {})
   if (!parsed.success) {
     return res.status(400).json({ error: 'Please check the highlighted fields.', fields: fieldErrors(parsed.error) })
@@ -121,6 +177,66 @@ router.post('/password', requireAuth, passwordLimiter, async (req, res) => {
   startSession(res, updated)
   res.json({ ok: true })
 })
+
+router.post('/2fa/setup', requireAuth, async (req, res) => {
+  if (req.admin.twoFactorEnabled) {
+    return res.status(409).json({ error: 'Two-factor login is already on.' })
+  }
+
+  const { secret, qr } = await newEnrollment(req.admin.email)
+  await prisma.adminUser.update({
+    where: { id: req.admin.id },
+    data: { totpSecret: encryptSecret(secret), totpEnabled: false, totpLastStep: null },
+  })
+  res.json({ secret, qr })
+})
+
+router.post('/2fa/enable', requireAuth, perAdminLimiter(10), async (req, res) => {
+  const admin = await prisma.adminUser.findUnique({ where: { id: req.admin.id } })
+  if (!admin?.totpSecret || admin.totpEnabled) {
+    return res.status(409).json({ error: 'Please start the setup again.' })
+  }
+
+  const step = checkCode(decryptSecret(admin.totpSecret), req.body?.code)
+  if (step === null) {
+    return res.status(400).json({ error: 'Please check the highlighted fields.', fields: { code: WRONG_CODE } })
+  }
+
+  const updated = await prisma.adminUser.update({
+    where: { id: admin.id },
+    data: { totpEnabled: true, totpLastStep: step, tokenVersion: { increment: 1 } },
+  })
+  startSession(res, updated)
+  res.json({ ok: true })
+})
+
+router.post('/2fa/disable', requireAuth, perAdminLimiter(10), async (req, res) => {
+  const admin = await prisma.adminUser.findUnique({ where: { id: req.admin.id } })
+  if (!admin?.totpEnabled || !admin.totpSecret) {
+    return res.status(409).json({ error: 'Two-factor login is already off.' })
+  }
+
+  const password = String(req.body?.password ?? '').slice(0, 200)
+  if (!(await bcrypt.compare(password, admin.passwordHash))) {
+    return res.status(400).json({
+      error: 'Please check the highlighted fields.',
+      fields: { password: 'That is not your password.' },
+    })
+  }
+
+  const step = checkCode(decryptSecret(admin.totpSecret), req.body?.code)
+  if (step === null || !(await claimStep(admin.id, step))) {
+    return res.status(400).json({ error: 'Please check the highlighted fields.', fields: { code: WRONG_CODE } })
+  }
+
+  const updated = await prisma.adminUser.update({
+    where: { id: admin.id },
+    data: { totpEnabled: false, totpSecret: null, totpLastStep: null, tokenVersion: { increment: 1 } },
+  })
+  startSession(res, updated)
+  res.json({ ok: true })
+})
+
 router.post('/uploads/sign', requireAuth, (_req, res) => {
   const signed = signUpload()
   if (!signed) return res.status(503).json({ error: 'Image uploads are not set up yet.' })
@@ -131,5 +247,3 @@ router.use('/projects', requireAuth, adminProjects)
 router.use('/messages', requireAuth, adminMessages)
 
 export default router
-
-

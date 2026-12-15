@@ -51,6 +51,10 @@ model AdminUser {
   email        String   @unique
   passwordHash String
   tokenVersion Int      @default(0)
+  totpSecret   String?
+  totpEnabled  Boolean  @default(false)
+  totpLastStep Int?
   createdAt    DateTime @default(now())
 }
+
 

@@ -45,9 +45,10 @@ export async function requireAuth(req, res, next) {
     if (!admin || admin.tokenVersion !== payload.tv) {
       return res.status(401).json({ error: 'Not signed in' })
     }
-    req.admin = { id: admin.id, email: admin.email }
+    req.admin = { id: admin.id, email: admin.email, twoFactorEnabled: admin.totpEnabled }
     next()
   } catch {
     res.status(401).json({ error: 'Not signed in' })
   }
 }
+

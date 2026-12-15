@@ -19,8 +19,17 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
+  // Step 1 of signing in. Returns { challenge } when a two-factor code is still needed.
   const login = useCallback(async (email, password) => {
     const data = await api('/admin/login', { method: 'POST', body: { email, password } })
+    if (data.twoFactorRequired) return { challenge: data.challenge }
+    setState({ status: 'signedIn', admin: data.admin })
+    return null
+  }, [])
+
+  // Step 2: the 6-digit code.
+  const verifyTwoFactor = useCallback(async (challenge, code) => {
+    const data = await api('/admin/login/2fa', { method: 'POST', body: { challenge, code } })
     setState({ status: 'signedIn', admin: data.admin })
   }, [])
 
@@ -32,7 +41,7 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
-  // For admin API calls from now on: a 401 means the session ended, so sign out here too.
+  // For admin API calls: a 401 means the session ended, so sign out here too.
   const request = useCallback(async (path, options) => {
     try {
       return await api(path, options)
@@ -44,9 +53,14 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
+  const refresh = useCallback(async () => {
+    const data = await request('/admin/me')
+    setState({ status: 'signedIn', admin: data.admin })
+  }, [request])
+
   const value = useMemo(
-    () => ({ ...state, login, logout, request }),
-    [state, login, logout, request],
+    () => ({ ...state, login, verifyTwoFactor, logout, request, refresh }),
+    [state, login, verifyTwoFactor, logout, request, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

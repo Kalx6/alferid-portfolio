@@ -2,6 +2,7 @@
 import AdminShell from '../../components/admin/AdminShell'
 import FormField, { fieldProps } from '../../components/admin/FormField'
 import PasswordInput from '../../components/admin/PasswordInput'
+import TwoFactorSection from '../../components/admin/TwoFactorSection'
 import Button from '../../components/ui/Button'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -139,6 +140,9 @@ export default function Account() {
           {status === 'saving' ? <>Saving&hellip;</> : 'Change password'}
         </Button>
       </form>
+
+      <TwoFactorSection />
     </AdminShell>
   )
 }
+

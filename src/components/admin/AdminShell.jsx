@@ -20,7 +20,7 @@ const mobileLink = ({ isActive }) =>
   }`
 
 export default function AdminShell({ children }) {
-  const { logout } = useAuth()
+  const { admin, logout } = useAuth()
 
   return (
     <div className="min-h-screen">
@@ -60,6 +60,17 @@ export default function AdminShell({ children }) {
           </nav>
         </Container>
       </header>
+
+      {!admin.twoFactorEnabled && (
+        <div className="border-b border-accent/40 bg-accent/10">
+          <Container className="py-3 text-sm">
+            Your login is protected by a password only.{' '}
+            <Link to="/admin/account" className="underline underline-offset-4">
+              Turn on two-factor login
+            </Link>
+          </Container>
+        </div>
+      )}
 
       <main className="py-12 lg:py-16">
         <Container>{children}</Container>
