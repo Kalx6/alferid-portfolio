@@ -15,10 +15,6 @@ export const site = {
     ],
     intro:
       'I am an independent graphic designer based in Ethiopia, working with businesses, startups, and individuals to bring their ideas to life through thoughtful and creative design.',
-    featured: {
-      label: 'Featured Project / OMER Digital Studio',
-      subtitle: 'Logo Design & Signage Mockup',
-    },
   },
 
   philosophy: {
@@ -41,3 +37,4 @@ export const site = {
     ],
   },
 }
+
