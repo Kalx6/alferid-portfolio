@@ -28,7 +28,6 @@ Portfolio website for the graphic designer Alferid Meded, with an admin area whe
         npm install
         npm run dev
 
-The site is at http://localhost:5173 and the admin at http://localhost:5173/admin.
 
 ## Environment variables (server/.env)
 
